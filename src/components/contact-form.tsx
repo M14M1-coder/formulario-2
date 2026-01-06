@@ -26,6 +26,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   name: z.string().min(1, { message: "O nome é obrigatório." }),
@@ -41,6 +42,7 @@ const formSchema = z.object({
 
 export function ContactForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -52,33 +54,46 @@ export function ContactForm() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    // Aqui é onde você prepararia e enviaria os dados para uma API externa.
-    // Por exemplo, usando fetch:
-    /*
+    const BOT_TOKEN = "8370781556:AAHlHRhMTGhd8zXasLnGSxVrINChDw-FEgM";
+    const CHAT_ID = "6166271972";
+
+    const text = `📩 *Novo formulário recebido*\n\n👤 *Nome:* ${values.name}\n📧 *Email:* ${values.email}\n📝 *Mensagem:* ${values.message}`;
+
     try {
-      const response = await fetch('https://api.example.com/contact', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(values),
-      });
+      const response = await fetch(
+        `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            chat_id: CHAT_ID,
+            text: text,
+            parse_mode: "Markdown",
+          }),
+        }
+      );
 
       if (response.ok) {
         setIsSubmitted(true);
       } else {
-        // Tratar erros do servidor
-        console.error('Falha no envio');
-        // Você pode usar um toast para notificar o usuário do erro
+        const errorData = await response.json();
+        console.error("Falha no envio para o Telegram:", errorData);
+        toast({
+          variant: "destructive",
+          title: "Uh oh! Algo deu errado.",
+          description: "Não foi possível enviar sua mensagem. Tente novamente mais tarde.",
+        });
       }
     } catch (error) {
-      // Tratar erros de rede
-      console.error('Ocorreu um erro:', error);
+      console.error("Ocorreu um erro:", error);
+      toast({
+        variant: "destructive",
+        title: "Uh oh! Algo deu errado.",
+        description: "Ocorreu um erro de rede. Verifique sua conexão.",
+      });
     }
-    */
-
-    console.log("Dados do formulário enviados:", values);
-    setIsSubmitted(true);
   }
 
   if (isSubmitted) {
